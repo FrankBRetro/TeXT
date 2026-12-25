@@ -14,7 +14,7 @@ SPASM  ?= ../spasm
 PYTHON ?= python3
 BIN     = $(abspath $(SPASM))/bin
 LIB     = $(abspath $(SPASM))/lib
-SRC     = $(wildcard *.C *.H *.S *.FRM) TEXT.PRJ
+SRC     = $(wildcard *.C *.H *.S *.FRM *.IMG) TEXT.PRJ
 STACK   = 16384
 PRGS    = TEXT.PRG TXT030.PRG
 

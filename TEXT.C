@@ -3,6 +3,7 @@
  * TEXT.C - the program: starting, the menus, the preferences, the line that
  * says where the cursor is, and what other programs ask for. */
 #include "TEDIT.H"
+#include <contact.h>
 #include <formlow.h>
 #include <easy.h>
 #include <folder.h>
@@ -363,7 +364,7 @@ void m_copy(FORM *f, CONTROL *c)
     f = cur_doc();
     if (f && view_selected(f, &a, &b))
     {
-        clip_put(ED(f), a, b);
+        text_to_clip(ED(f), a, b);
     }
 }
 
@@ -372,7 +373,7 @@ void m_cut(FORM *f, CONTROL *c)
     long a, b;
     (void)c;
     f = cur_doc();
-    if (f && view_selected(f, &a, &b) && clip_put(ED(f), a, b))
+    if (f && view_selected(f, &a, &b) && text_to_clip(ED(f), a, b))
     {
         view_change(f, a, b - a, NULL, 0, T_NONE);
     }
@@ -384,10 +385,25 @@ void m_paste(FORM *f, CONTROL *c)
     long n, a, b;
     (void)c;
     f = cur_doc();
-    if (f && (t = clip_get(&n)) != NULL)
+    if (f && (t = text_from_clip(&n)) != NULL)
     {
         view_selected(f, &a, &b);
         view_change(f, a, b - a, t, n, T_NONE);
+        free(t);
+    }
+}
+
+/* one from FContact, where the cursor is */
+void m_address(FORM *f, CONTROL *c)
+{
+    char *t;
+    long a, b;
+    (void)c;
+    f = cur_doc();
+    if (f && (t = contact_address()) != NULL)
+    {
+        view_selected(f, &a, &b);
+        view_change(f, a, b - a, t, strlen(t), T_NONE);
         free(t);
     }
 }

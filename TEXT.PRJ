@@ -46,6 +46,7 @@ menu "Edit"
  item "Cut\t^X" click=m_cut
  item "Copy\t^C" click=m_copy
  item "Paste\t^V" click=m_paste
+ item "Address..." click=m_address
  line
  item "Select all\t^A" click=m_all
 menu "Search"
@@ -70,3 +71,5 @@ menu "Window"
  line
  item "Tile" click=win_menu_tile
  item "Cascade" click=win_menu_cascade
+ line
+ item "Theme..." click=theme_choose

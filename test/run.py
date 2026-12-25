@@ -28,15 +28,16 @@ def build_emulator():
     # a face is its number (1 proportional, 2 fixed) and ten times its size
     put('static int cwid(int f, int c) {', 'static int cwid(int f, int c) { if (f >= 10) { int z = f / 10, w = f % 10 == 2 ? 8 : c && strchr("il.,:;\'!| ", c) ? 4 : c == \'m\' || c == \'W\' || c == \'M\' || c == \'w\' ? 11 : 7; return (w * z + 5) / 10; }')
     put('static int chei(int f) {', 'static int chei(int f) { if (f >= 10) return f / 10 * 8 / 5;')
-    put('((v)->fid == 2 ||', '((v)->fid >= 5000 ? (v)->h * 10 + (v)->fid - 5000 : (v)->fid == 2 ||')
+    put('((v)->tiny && (v)->fid != 2 ?', '((v)->fid >= 5000 ? (v)->h * 10 + (v)->fid - 5000 : (v)->tiny && (v)->fid != 2 ?')
     put('if (v->va == 0) y -= 12;', 'if (h == 15) { printf("PRINT %d %d %.*s\\n", x, y, n, s); break; } if (v->va == 0) y -= v->fid >= 5000 ? chei(f) * 13 / 16 : 12;')
     put('case 21: if (i0 == 1 ||', 'case 21: if (getenv("EMU_GDOS") && (i0 == 5001 || i0 == 5002)) v->fid = i0; else if (i0 == 1 ||')
     put('case 119: so(0, 1); break;', 'case 119: so(0, getenv("EMU_GDOS") ? 2 : 1); break;')
+    put('case 102: so(4,', 'case 102: if (h == 15) goto paper; so(4,')
     put('case 114: { Rc r = { pt(0) <', 'case 114: { if (h == 15) break; Rc r = { pt(0) <')
     put('    switch (op) {\n    case 100: {', '''    switch (op) {
     case 1: if (i0 != 21 || !getenv("EMU_GDOS")) { wr(cb + 12, 0, 2); break; } memset(&vw[15], 0, sizeof *vw); vw[15].fid = 1; vw[15].h = 10; vw[15].big = 1; wr(cb + 12, 15, 2); so(0, W - 1); so(1, H - 1); so(3, 85); so(4, 85); printf("PRINTER OPEN\\n"); break;
     case 2: printf("PRINTER CLOSED\\n"); break; case 3: break; case 4: printf("PAGE OUT\\n"); break;
-    case 102: so(0, 2399); so(1, 3299); so(3, 85); so(4, 85); break;
+    case 1102: paper: so(0, 2399); so(1, 3299); so(3, 85); so(4, 85); break;
     case 107: case 246: v->h = i0; PO(2, 8); PO(3, chei(VF(v))); if (v->fid == 1) v->big = i0 >= 10; so(0, i0); break;
     case 117: case 247: PO(0, cwid(VF(v), i0 & 255)); PO(1, 0); PO(2, 0); break;
     case 130: { static const char *const nm[] = { "", "6x6 system font", "Swiss Test", "Mono Test" }; int k = i0 < 1 || i0 > 3 ? 1 : i0; so(0, k == 1 ? 1 : 4999 + k); for (int i = 0; i < 32; i++) so(1 + i, i < (int)strlen(nm[k]) ? nm[k][i] : 0); so(33, k > 1); break; }
@@ -53,7 +54,7 @@ def build_emulator():
         sys.exit('the simulator cannot be built')
 
 
-TOP = 102                                       # the middle of the first row of the text; the BASIC version has no toolbar above it
+TOP = 94                                       # the middle of the first row of the text; the BASIC version has no toolbar above it
 
 
 class Text(unittest.TestCase):
@@ -354,9 +355,13 @@ rexx 0 QUIT FORCE
         text = ' '.join('word%03d' % i for i in range(60))
         self.put('F.TXT', text)
         for env in self.MODES:
+            w, h = (int(v) for v in env.get('EMU_FONT', '8x16').split('x'))
+            y = {16: 50, 8: 127, 20: 61}[h]     # the middles of the buttons, in the second window for Open
+            new, open_, save, find, wrap = ('click %d %d' % (x, y) for x in (16, 46, 76, 108 + w, 170 + 2 * w))
+            open_ = 'click 46 %d' % (y + {16: 0, 8: 8, 20: 0}[h])
             # Wrap stays in step with the menu; the others do what their menu entries do
-            self.run_('shot a.ppm\nkey ^T\nabsent word059\nshot b.ppm\nclicktext Wrap\nexpect word059\nshot c.ppm\nclicktext Wrap\nabsent word059\nkey ^T\nexpect word059\nshot d.ppm\n'
-                      'type new \nclicktext Save\nclicktext Find\nexpect Find and replace\nkey Undo\nclicktext New\nexpect Untitled\nclicktext Open\nexpect Mask:\nkey Undo\nclose\nkey ^Q\n', 'F.TXT', **env)
+            self.run_('shot a.ppm\nkey ^T\nabsent word059\nshot b.ppm\n' + wrap + '\nexpect word059\nshot c.ppm\n' + wrap + '\nabsent word059\nkey ^T\nexpect word059\nshot d.ppm\ntype new \n' + save + '\n'
+                      + find + '\nexpect Find and replace\nkey Undo\n' + new + '\nexpect Untitled\n' + open_ + '\nexpect Mask:\nkey Undo\nclose\nkey ^Q\n', 'F.TXT', **env)
             self.assertEqual(self.get('F.TXT'), ('new ' + text).encode())
             a, b, c, d = (self.get(n + '.ppm') for n in 'abcd')
             self.assertEqual(a, c, env)
@@ -364,9 +369,15 @@ rexx 0 QUIT FORCE
             self.assertNotEqual(a, b, env)
             self.put('F.TXT', text)
 
+    def test_address(self):                     # from FContact, or what stands for it
+        self.put('PEER.TXT', b'FIND ann\t0\t2 Ann Smith|5 Joanna Bell\nADDRESS 5\t0\tJoanna Bell|1 Low Road|Leith\n')
+        self.put('F.TXT', b'To:\r\n')
+        self.run_('key Down\nmenu Edit|Address\ntype ann\nkey Return\nkey Down\nkey Return\nexpect Joanna Bell\nexpect Leith\nkey ^S\nkey ^Q\n', 'F.TXT', EMU_REXX=1, EMU_PEER='FCONTACT')
+        self.assertEqual(self.get('F.TXT'), b'To:\r\nJoanna Bell\r\n1 Low Road\r\nLeith')
+
     def test_no_toolbar(self):                  # a preference, for windows that are opened from then on
         self.put('F.TXT', 'zero one\r\n')
-        self.run_('expect Wrap\nmenu File|Preferences\nclicktext New windows have\nclicktext OK\nkey ^N\nexpect Untitled\nshot a.ppm\nkey ^Q\n', 'F.TXT')
+        self.run_('menu File|Preferences\nclicktext New windows have\nclicktext OK\nkey ^N\nexpect Untitled\nshot a.ppm\nkey ^Q\n', 'F.TXT')
         for env in self.MODES:
             self.run_('expect zero\nabsent Wrap\nidle 2\nexpect Line 1 of\nmenu File|Preferences\nkey Undo\nkey ^T\nkey ^T\nkey ^Q\n', 'F.TXT', **env)
         self.run_('drag 5 78 45 78\nkey ^X\nkey ^S\nshot a.ppm\nkey ^Q\n', 'F.TXT')

@@ -200,8 +200,8 @@ char *files_report(void);                               /* a line for each; free
 extern void (*files_done)(void);
 
 /* ---- CLIP.C ---- */
-int   clip_put(EDIT *e, long a, long b);
-char *clip_get(long *n);
+int   text_to_clip(EDIT *e, long a, long b);
+char *text_from_clip(long *n);
 
 /* ---- PRINT.C ---- */
 int   print_start(FORM *f);                             /* 1 begun, 0 no printer, -1 no memory, -2 busy */

@@ -47,7 +47,7 @@ static int scrap(char *p, const char *name)
     return 1;
 }
 
-int clip_put(EDIT *e, long a, long b)
+int text_to_clip(EDIT *e, long a, long b)
 {
     static const char *const old[] = { "SCRAP.RTF", "SCRAP.ASC", "SCRAP.IMG", "SCRAP.TXT", NULL };
     char p[260], *t, *q;
@@ -100,7 +100,7 @@ int clip_put(EDIT *e, long a, long b)
     return 1;
 }
 
-char *clip_get(long *n)
+char *text_from_clip(long *n)
 {
     char p[260], *t;
     int eol, mixed, zeros;
