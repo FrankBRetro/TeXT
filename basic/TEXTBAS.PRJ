@@ -1,0 +1,36 @@
+; TeXT in BASIC
+project "TeXT B"
+about "TeXT in BASIC\n(c) 2026 Francis C Bullen"
+version "1.0"
+type basic
+forms 1
+kind documents
+multitask 1
+file "TEXTBAS.BAS"
+file "MAIN.FRM"
+file "FIND.FRM"
+menu "File"
+ item "New\t^N" click=doc_menu_new
+ item "Open...\t^O" click=doc_menu_open
+ line
+ item "Save\t^S" click=doc_menu_save
+ item "Save as...\t^M" click=doc_menu_save_as
+ item "Close\t^U" click=doc_menu_close
+ item "Quit\t^Q" click=app_quit
+menu "Edit"
+ item "Cut\t^X" click=m_cut
+ item "Copy\t^C" click=m_copy
+ item "Paste\t^V" click=m_paste
+ item "Select all\t^A" click=m_all
+menu "Search"
+ item "Find and replace...\t^F" click=m_find
+ item "Find next\t^G" click=m_next
+ item "Go to line...\t^L" click=m_goto
+menu "Format"
+ item "Word wrap\t^T" click=m_wrap
+ item "CR/LF (Atari, DOS)" click=m_crlf
+ item "LF (Unix, macOS)" click=m_lf
+ item "CR (old Mac)" click=m_cr
+menu "Window"
+ item "Next\t^W" click=win_menu_next
+ item "Tile" click=win_menu_tile

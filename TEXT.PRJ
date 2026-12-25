@@ -1,0 +1,72 @@
+; TeXT is a SpIDE project
+project "TeXT"
+version "1.0"
+type mixed
+forms 1
+kind documents
+multitask 1
+init text_start
+file "TEXT.C"
+file "BUFFER.C"
+file "LAYOUT.C"
+file "FONT.C"
+file "VIEW.C"
+file "SEARCH.C"
+file "FILES.C"
+file "CLIP.C"
+file "PRINT.C"
+file "REXX.C"
+file "LOW.S"
+file "MAIN.FRM"
+file "FIND.FRM"
+file "FILES.FRM"
+file "HITS.FRM"
+file "GOTO.FRM"
+file "FONT.FRM"
+file "PREFS.FRM"
+file "ABOUT.FRM"
+menu "File"
+ item "New\t^N" click=m_new
+ item "Open...\t^O" click=m_open
+ line
+ item "Save\t^S" click=m_save
+ item "Save as...\t^M" click=m_save_as
+ line
+ item "Print\t^P" click=m_print
+ line
+ item "Close\t^U" click=m_close
+ line
+ item "Preferences..." click=m_prefs
+ line
+ item "Quit\t^Q" click=app_quit
+menu "Edit"
+ item "Undo\tUndo" click=m_undo
+ item "Redo\tShift-Undo" click=m_redo
+ line
+ item "Cut\t^X" click=m_cut
+ item "Copy\t^C" click=m_copy
+ item "Paste\t^V" click=m_paste
+ line
+ item "Select all\t^A" click=m_all
+menu "Search"
+ item "Find and replace...\t^F" click=m_find
+ item "Find next\t^G" click=m_next
+ item "Find previous\t^D" click=m_prev
+ line
+ item "Find in files...\t^E" click=m_files
+ item "What was found" click=m_hits
+ line
+ item "Go to line...\t^L" click=m_goto
+menu "Format"
+ item "Word wrap\t^T" click=m_wrap
+ line
+ item "CR/LF (Atari, DOS)" click=m_crlf
+ item "LF (Unix, macOS)" click=m_lf
+ item "CR (old Mac)" click=m_cr
+ line
+ item "Font...\t^K" click=font_dialog
+menu "Window"
+ item "Next\t^W" click=win_menu_next
+ line
+ item "Tile" click=win_menu_tile
+ item "Cascade" click=win_menu_cascade

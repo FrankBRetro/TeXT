@@ -1,0 +1,145 @@
+--- a/lib/basic.c	2026-12-25 12:21:16.366000799 +0000
++++ b/lib/basic.c	2026-12-25 13:02:55.244001990 +0000
+@@ -36,19 +36,25 @@
+ char *b_ret(void *mark, char *s) { b_free(mark); if (s) { b_blk(s)->next = b_mark; b_mark = b_blk(s); } return s; }
+ char *b_cat(const char *a, const char *b) { int n = b_length(a), m = b_length(b); char *s = b_make(n + m); memcpy(s, a, (size_t)n); memcpy(s + n, b, (size_t)m); return s; }
+ int b_cmp(const char *a, const char *b) { int n = b_length(a), m = b_length(b), r = n && m ? memcmp(a, b, (size_t)(n < m ? n : m)) : 0; return r ? r : n - m; }
++int b_midcmp(const char *s, int from, int n, const char *t) { int l = b_length(s), m = b_length(t); if (--from < 0) from = 0; l -= from; if (l < 0) l = 0; if (n >= 0 && l > n) l = n; return l != m ? 1 : !m ? 0 : l == 1 ? s[from] != *t : memcmp(s + from, t, (size_t)m) != 0; }
++extern char *b_scan(const char *p, const char *end, int c);
+ static char *b_part(const char *s, int from, int n) { int l = b_length(s); char *r; if (from < 0) from = 0; if (from > l) from = l; if (n < 0) n = 0; if (n > l - from) n = l - from; r = b_make(n); memcpy(r, s + from, (size_t)n); return r; }
+ char *b_left(const char *s, int n) { return b_part(s, 0, n == -1 ? 1 : n); }
+ char *b_right(const char *s, int n) { int l = b_length(s); if (n == -1) n = 1; if (n < 0) n = 0; if (n > l) n = l; return b_part(s, l - n, n); }
+ char *b_mid(const char *s, int from, int n) { return b_part(s, from - 1, n == -1 ? 0x7fffffff : n); }
+ char *b_chr(int c) { char *s = b_make(1); *s = (char)c; return s; }
+ int b_asc(const char *s) { return b_length(s) ? (unsigned char)*s : 0; }
+-char *b_upper(const char *s) { int i, n = b_length(s); char *r = b_make(n); for (i = 0; i < n; i++) r[i] = (char)toupper((unsigned char)s[i]); return r; }
++extern void b_tolower_(char *to, const char *from, int n, int upper);
++char *b_upper(const char *s) { int n = b_length(s); char *r = b_make(n); if (n) b_tolower_(r, s, n, 1); return r; }
+ char *b_lower(const char *s) { int i, n = b_length(s); char *r = b_make(n); for (i = 0; i < n; i++) r[i] = (char)tolower((unsigned char)s[i]); return r; }
+ char *b_trim(const char *s) { int a = 0, n = b_length(s); while (a < n && s[a] == ' ') a++; while (n > a && s[n-1] == ' ') n--; return b_part(s, a, n - a); }
+ char *b_space(int n) { char *r = b_make(n < 0 ? 0 : n); if (n > 0) memset(r, ' ', (size_t)n); return r; }
+ char *b_string(int n, const char *s) { int i, l = b_length(s); char *r; if (n < 0) n = 0; r = b_make(n * l); for (i = 0; i < n; i++) memcpy(r + i * l, s, (size_t)l); return r; }
+ char *b_mirror(const char *s) { int i, n = b_length(s); char *r = b_make(n); for (i = 0; i < n; i++) r[i] = s[n-1-i]; return r; }
+-int b_instr(const char *s, const char *t, int from) { int n = b_length(s), m = b_length(t), i = from < 1 ? 0 : from - 1; if (!m) return 0; for (; i + m <= n; i++) if (s[i] == *t && !memcmp(s + i, t, (size_t)m)) return i + 1; return 0; }
++int b_instr(const char *s, const char *t, int from) {
++    int n = b_length(s), m = b_length(t); const char *p, *end; if (!m || !n) return 0; p = s + (from < 1 ? 0 : from - 1); end = s + n - m + 1;
++    while (p < end && (p = b_scan(p, end, *t)) < end) { if (m == 1 || !memcmp(p, t, (size_t)m)) return p - s + 1; p++; } return 0;
++}
+ int b_rinstr(const char *s, const char *t) { int n = b_length(s), m = b_length(t), i; if (!m) return 0; for (i = n - m; i >= 0; i--) if (s[i] == *t && !memcmp(s + i, t, (size_t)m)) return i + 1; return 0; }
+ static char *b_bits(int v, int w, int shift) { char t[34]; int k = 33; unsigned u = (unsigned)v; t[33] = 0; if (w > 32) w = 32; do { t[--k] = "0123456789ABCDEF"[u & ((1u << shift) - 1)]; u >>= shift; } while (u || 33 - k < w); return b_new(w > 0 && 33 - k > w ? t + 33 - w : t + k); }
+ char *b_hex(int v, int w) { return b_bits(v, w, 4); }
+@@ -101,7 +107,7 @@
+ 
+ /* ---- screen, keyboard and files ---- */
+ static FILE *b_chan(int n) { if (!n) return stdout; if (n < 1 || n > 99) b_error("files have the numbers 1 to 99"); if (!b_files[n]) b_error("this file is not open"); return b_files[n]; }
+-void b_ps(int f, const char *s) { int i, n = b_length(s), *c = &b_col[f != 0]; if (!n) return; if (fwrite(s, 1, (size_t)n, b_chan(f)) != (size_t)n && f) b_error("the disk is full"); for (i = 0; i < n; i++) *c = s[i] == '\n' || s[i] == '\r' ? 0 : *c + 1; }
++void b_ps(int f, const char *s) { int i, n = b_length(s), *c = &b_col[f != 0]; if (!n) return; if (fwrite(s, 1, (size_t)n, b_chan(f)) != (size_t)n && f) b_error("the disk is full"); if (f) return; for (i = 0; i < n; i++) *c = s[i] == '\n' || s[i] == '\r' ? 0 : *c + 1; }
+ static void b_pc(int f, const char *t) { b_col[f != 0] += (int)strlen(t); fputs(t, b_chan(f)); }
+ void b_pi(int f, int v) { char t[16]; sprintf(t, "%d", v); b_pc(f, t); }
+ void b_pd(int f, double v) { char t[40]; b_num(t, v); b_pc(f, t); }
+--- a/lib/basic.h	2026-12-25 12:21:16.366000799 +0000
++++ b/lib/basic.h	2026-12-25 13:02:55.244001990 +0000
+@@ -11,7 +11,7 @@
+ extern void *b_mark; extern int b_line; extern const char *const b_file; extern void (*const b_say)(const char *text);        /* b_say: how a program with forms shows an error */
+ void b_error(const char *text); void b_end(void); void b_free(void *mark); int b_cond(void *mark, int c);
+ void b_set(char **v, char *s); void b_copy(char **v, const char *s); void b_drop(char **v); char *b_ret(void *mark, char *s); char *b_new(const char *c); int b_length(const char *s);
+-char *b_cat(const char *a, const char *b); int b_cmp(const char *a, const char *b); char *b_left(const char *s, int n); char *b_right(const char *s, int n); char *b_mid(const char *s, int from, int n); char *b_chr(int c); int b_asc(const char *s);
++char *b_cat(const char *a, const char *b); int b_midcmp(const char *s, int from, int n, const char *t); int b_cmp(const char *a, const char *b); char *b_left(const char *s, int n); char *b_right(const char *s, int n); char *b_mid(const char *s, int from, int n); char *b_chr(int c); int b_asc(const char *s);
+ char *b_upper(const char *s); char *b_lower(const char *s); char *b_trim(const char *s); char *b_space(int n); char *b_string(int n, const char *s); char *b_mirror(const char *s); int b_instr(const char *s, const char *t, int from); int b_rinstr(const char *s, const char *t);
+ char *b_hex(int v, int w); char *b_bin(int v, int w); char *b_oct(int v, int w); char *b_str(int v, int w); char *b_strd(double v, int w, int d); double b_val(const char *s); int b_vali(const char *s);
+ void b_dim(b_array *a, int size, int text, int dims, int x, int y, int z, int w); void b_erase(b_array *a); int b_at1(b_array *a, int i); int b_at(b_array *a, int dims, int x, int y, int z, int w);
+--- a/lib/str.s	2026-12-25 12:21:16.355000799 +0000
++++ b/lib/str.s	2026-12-25 13:02:55.244001990 +0000
+@@ -156,3 +156,44 @@
+ 	bra.s	.b
+ .x:	move.l	4(sp),d0
+ 	rts
++
++; char *b_scan(const char *p, const char *end, int c)
++_b_scan:
++	move.l	4(sp),a0
++	move.l	8(sp),d0
++	move.l	12(sp),d1
++	sub.l	a0,d0
++	ble.s	.none
++	move.l	d2,-(sp)
++	subq.l	#1,d0
++	move.l	d0,d2
++	swap	d2
++.loop:	cmp.b	(a0)+,d1
++	dbeq	d0,.loop
++	beq.s	.found
++	dbra	d2,.loop
++	move.l	a0,d0
++	move.l	(sp)+,d2
++	rts
++.found:	subq.l	#1,a0
++	move.l	a0,d0
++	move.l	(sp)+,d2
++	rts
++.none:	move.l	8(sp),d0
++	rts
++; void b_tolower_(char *to, const char *from, int n, int upper): capitals
++_b_tolower_:
++	move.l	4(sp),a0
++	move.l	8(sp),a1
++	move.l	12(sp),d1
++	move.l	a0,d0
++.n:	move.b	(a1)+,d0
++	cmp.b	#'a',d0
++	bcs.s	.p
++	cmp.b	#'z',d0
++	bhi.s	.p
++	sub.b	#32,d0
++.p:	move.b	d0,(a0)+
++	subq.l	#1,d1
++	bne.s	.n
++	rts
+--- a/lib/stdio.c	2026-12-25 12:21:16.354000799 +0000
++++ b/lib/stdio.c	2026-12-25 13:02:55.244001990 +0000
+@@ -62,6 +62,7 @@
+ size_t fwrite(const void *p, size_t size, size_t n, FILE *f) {
+     const char *b = p; size_t want = size * n, i;
+     if (f->h > 5 && want >= BUFSIZ) { to_mode(f, 2); if (put_out(f)) return 0; return Fwrite(f->h, want, p) == want ? n : 0; }
++    if (f->h > 5) { to_mode(f, 2); for (i = 0; i < want; ) { size_t k = BUFSIZ - f->n; if (k > want - i) k = want - i; if (!k) { if (put_out(f)) return 0; continue; } memcpy(f->buf + f->n, b + i, k); f->n += k; i += k; } return n; }
+     for (i = 0; i < want; i++) if (fputc(b[i], f) == EOF) break;
+     return size ? i / size : 0;
+ }
+--- a/cc/bas.c	2026-12-25 12:21:16.344000799 +0000
++++ b/cc/bas.c	2026-12-25 13:03:14.144001999 +0000
+@@ -131,12 +131,16 @@
+     return fm("_L%d.s", nlit);
+ }
+ /* name( ... ) of an array: the element */
++/* can it be written twice? no calls in it */
++static int plain_ix(const char *c) { for (; *c; c++) if (*c == '(' && c[1] && 0) return 0; else if ((isalnum((unsigned char)*c) || *c == '_') && c[1] == '(') return 0; return 1; }
++/* (-(x)) in a condition is x */
++static char *un_neg(char *c) { int d = 0; size_t n = strlen(c); if (strncmp(c, "(-(", 3) || strcmp(c + n - 2, "))")) return c; for (size_t i = 0; i < n; i++) { if (c[i] == '(') d++; if (c[i] == ')' && !--d && i != n - 1) return c; } d = 0; for (size_t i = 2; i < n; i++) { if (c[i] == '(') d++; if (c[i] == ')' && !--d) { if (i != n - 2) return c; break; } } c[n-1] = 0; return c + 2; }
+ static char *element(Var *v) {
+     char *ix[4]; int n = 0; const char *a = v->ref ? cvar(v) : fm("&%s", cvar(v));
+     do { if (n == 4) die("an array has 4 dimensions at most"); ix[n++] = iexpr(); } while (eat(','));
+     need(')', "after the index of the array"); v->used = true;
+     if (checks) risky = true;
+-    char *i = !checks && n == 1 ? ix[0] : n == 1 ? fm("b_at1(%s,%s)", a, ix[0]) : fm("b_at(%s,%d,%s,%s,%s,%s)", a, n, ix[0], ix[1], n > 2 ? ix[2] : "0", n > 3 ? ix[3] : "0");
++    char *i = !checks && n == 1 ? ix[0] : n == 1 ? (plain_ix(ix[0]) ? fm("((unsigned)(%s)<(unsigned)(%s)->n?(%s):b_at1(%s,%s))", ix[0], a, ix[0], a, ix[0]) : fm("b_at1(%s,%s)", a, ix[0])) : fm("b_at(%s,%d,%s,%s,%s,%s)", a, n, ix[0], ix[1], n > 2 ? ix[2] : "0", n > 3 ? ix[3] : "0");
+     return fm("((%s*)(%s)->p)[%s]", ctype_(v->ty), a, i);
+ }
+ /* a variable or an element to be changed */
+@@ -314,7 +318,7 @@
+         else if (*p == '>') { p++; o = *p == '=' ? ">=" : *p == '<' ? "!=" : ">"; if (*p == '=' || *p == '<') p++; }
+         else return a;
+         Ex b = sum(); if ((a.ty == 's') != (b.ty == 's')) die("text can't be compared with a number");
+-        a = ex('i', a.ty == 's' ? fm("(-(b_cmp(%s,%s)%s0))", a.c, b.c, o) : fm("(-(%s%s%s))", a.c, o, b.c));
++        a = ex('i', a.ty == 's' ? (!strncmp(a.c, "b_mid(", 6) && (!strcmp(o, "==") || !strcmp(o, "!=")) ? (a.c[strlen(a.c)-1] = 0, fm("(-(b_midcmp(%s,%s)%s0))", a.c + 6, b.c, o)) : fm("(-(b_cmp(%s,%s)%s0))", a.c, b.c, o)) : fm("(-(%s%s%s))", a.c, o, b.c));
+     }
+ }
+ static Ex not_(void) { if (kw("NOT")) return ex('i', fm("(~%s)", as_int(not_()))); return compare(); }
+@@ -332,7 +336,7 @@
+ /* a condition: frees its temporary text and notes the line for messages */
+ static char *cond(void) {
+     bool t = temps, r = risky; temps = risky = false; char *c = truth(expr());
+-    if (temps) c = fm("b_cond(_m,%s)", c);
++    c = un_neg(c); if (temps) c = fm("b_cond(_m,%s)", c);
+     if (risky) { linked = true; c = fm("(b_line=%d,%s)", tk.line, c); }
+     temps = t; risky = r; return c;
+ }
