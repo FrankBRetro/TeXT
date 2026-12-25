@@ -6,6 +6,7 @@
 #include <formlow.h>
 #include <easy.h>
 #include <folder.h>
+#include <toolbar.h>
 #include <tos.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -138,6 +139,7 @@ void menus(void)
 {
     FORM *f = cur_doc();
     EDIT *e = f ? ED(f) : NULL;
+    CONTROL *c;
     int on = e != NULL, eol = on ? e->eol : -1;
     static MENUITEM *const need[] =
     {
@@ -149,6 +151,17 @@ void menus(void)
     for (i = 0; need[i]; i++)
     {
         menu_enable(need[i], on);
+    }
+    for (f = doc_next(NULL); f; f = doc_next(f))
+    {
+        if (ED(f))
+        {
+            c = form_control(f, "bar");
+            if (toolbar_down(c, 7) != ED(f)->wrap)
+            {
+                toolbar_press(c, 7, ED(f)->wrap);
+            }
+        }
     }
     menu_check(&menu_m_wrap, on && e->wrap);
     menu_check(&menu_m_crlf, eol == EOL_CRLF);
@@ -469,6 +482,26 @@ static int tab_ok(int n)
     return n >= 1 && n <= 16 ? n : 8;
 }
 
+static int new_bar = 1;
+
+/* new windows are copies of frm_main: they have the toolbar, or the status
+ * line moves up to where it was */
+static void bar_place(void)
+{
+    if (new_bar)
+    {
+        main_bar.flags &= ~CF_HIDDEN;
+        main_bar.h = 24;
+        main_status.y = 28;
+    }
+    else
+    {
+        main_bar.flags |= CF_HIDDEN;
+        main_bar.h = 16;
+        main_status.y = 4;
+    }
+}
+
 static void prefs_read(void)
 {
     new_wrap = setting_number("wrap", 1) != 0;
@@ -480,6 +513,8 @@ static void prefs_read(void)
     tab_size = tab_ok(setting_number("tab", 8));
     soft_tabs = setting_number("softtabs", 0) != 0;
     auto_indent = setting_number("indent", 1) != 0;
+    new_bar = setting_number("toolbar", 1) != 0;
+    bar_place();
 }
 
 void m_prefs(FORM *f, CONTROL *c)
@@ -495,6 +530,7 @@ void m_prefs(FORM *f, CONTROL *c)
         ctl_set_edit(&prefs_tab, t);
         ctl_set(&prefs_soft, soft_tabs);
         ctl_set(&prefs_indent, auto_indent);
+        ctl_set(&prefs_bar, new_bar);
     }
     form_show(&frm_prefs);
 }
@@ -512,11 +548,14 @@ void on_prefs(FORM *f, CONTROL *c)
     new_eol = ctl_value(&prefs_lf) ? EOL_LF : ctl_value(&prefs_cr) ? EOL_CR : EOL_CRLF;
     soft_tabs = ctl_value(&prefs_soft) != 0;
     auto_indent = ctl_value(&prefs_indent) != 0;
+    new_bar = ctl_value(&prefs_bar) != 0;
+    bar_place();
     set_setting_number("wrap", new_wrap);
     set_setting_number("eol", new_eol);
     set_setting_number("tab", tab);
     set_setting_number("softtabs", soft_tabs);
     set_setting_number("indent", auto_indent);
+    set_setting_number("toolbar", new_bar);
     form_close(f);
     if (tab != tab_size)
     {
@@ -719,4 +758,33 @@ void text_start(void)
     }
     menus();
     status_soon();
+}
+
+/* Click of main_bar (toolbar): when a button is pressed
+   f: the form it belongs to
+   c: the toolbar, here &main_bar
+   ctl_value(c) is the button, from 0; toolbar_choice(c) the entry of its menu */
+void main_bar_click(FORM *f, CONTROL *c)
+{
+    switch (ctl_value(c))
+    {
+        case 0:
+            m_new(NULL, NULL);
+            break;
+        case 1:
+            m_open(NULL, NULL);
+            break;
+        case 2:
+            m_save(NULL, NULL);
+            break;
+        case 4:
+            m_find(NULL, NULL);
+            break;
+        case 5:
+            m_files(NULL, NULL);
+            break;
+        case 7:
+            m_wrap(NULL, NULL);
+            break;
+    }
 }

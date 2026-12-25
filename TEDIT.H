@@ -167,6 +167,11 @@ void  m_redo(FORM *f, CONTROL *c);
 void  m_cut(FORM *f, CONTROL *c);
 void  m_copy(FORM *f, CONTROL *c);
 void  m_paste(FORM *f, CONTROL *c);
+void  m_open(FORM *f, CONTROL *c);
+void  m_save(FORM *f, CONTROL *c);
+void  m_find(FORM *f, CONTROL *c);
+void  m_files(FORM *f, CONTROL *c);
+void  m_wrap(FORM *f, CONTROL *c);
 void  m_all(FORM *f, CONTROL *c);
 
 /* ---- SEARCH.C ---- */

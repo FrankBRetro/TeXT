@@ -53,6 +53,9 @@ def build_emulator():
         sys.exit('the simulator cannot be built')
 
 
+TOP = 102                                       # the middle of the first row of the text; the BASIC version has no toolbar above it
+
+
 class Text(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(dir=WORK)
@@ -344,8 +347,30 @@ rexx 0 QUIT FORCE
 
     def test_mouse(self):
         self.put('F.TXT', 'zero one two\r\nthree\r\n')
-        self.run_('drag 5 78 45 78\nkey ^X\nmessage 20 0 0 640 400\nexpect one two\nabsent zero\nclicktext three 2\nkey ^C\nclick 5 78\nkey ^V\nkey ^S\nkey ^Q\n', 'F.TXT')
+        self.run_('drag 5 %d 45 %d\nkey ^X\nmessage 20 0 0 640 400\nexpect one two\nabsent zero\nclicktext three 2\nkey ^C\nclick 5 %d\nkey ^V\nkey ^S\nkey ^Q\n' % (TOP, TOP, TOP), 'F.TXT')
         self.assertEqual(self.get('F.TXT'), b'threeone two\r\nthree\r\n')
+
+    def test_toolbar(self):
+        text = ' '.join('word%03d' % i for i in range(60))
+        self.put('F.TXT', text)
+        for env in self.MODES:
+            # Wrap stays in step with the menu; the others do what their menu entries do
+            self.run_('shot a.ppm\nkey ^T\nabsent word059\nshot b.ppm\nclicktext Wrap\nexpect word059\nshot c.ppm\nclicktext Wrap\nabsent word059\nkey ^T\nexpect word059\nshot d.ppm\n'
+                      'type new \nclicktext Save\nclicktext Find\nexpect Find and replace\nkey Undo\nclicktext New\nexpect Untitled\nclicktext Open\nexpect Mask:\nkey Undo\nclose\nkey ^Q\n', 'F.TXT', **env)
+            self.assertEqual(self.get('F.TXT'), ('new ' + text).encode())
+            a, b, c, d = (self.get(n + '.ppm') for n in 'abcd')
+            self.assertEqual(a, c, env)
+            self.assertEqual(a, d, env)
+            self.assertNotEqual(a, b, env)
+            self.put('F.TXT', text)
+
+    def test_no_toolbar(self):                  # a preference, for windows that are opened from then on
+        self.put('F.TXT', 'zero one\r\n')
+        self.run_('expect Wrap\nmenu File|Preferences\nclicktext New windows have\nclicktext OK\nkey ^N\nexpect Untitled\nshot a.ppm\nkey ^Q\n', 'F.TXT')
+        for env in self.MODES:
+            self.run_('expect zero\nabsent Wrap\nidle 2\nexpect Line 1 of\nmenu File|Preferences\nkey Undo\nkey ^T\nkey ^T\nkey ^Q\n', 'F.TXT', **env)
+        self.run_('drag 5 78 45 78\nkey ^X\nkey ^S\nshot a.ppm\nkey ^Q\n', 'F.TXT')
+        self.assertEqual(self.get('F.TXT'), b'one\r\n')
 
     def test_little_memory(self):               # it says so, and the file on the disk stays as it was
         data = b'0123456789abcdef\r\n' * 12000

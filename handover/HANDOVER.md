@@ -1,8 +1,7 @@
 # TeXT: handover, 25 December 2026
 
-From the agent that wrote TeXT, which has stopped changing this folder.
-There is no git repository here yet, so nothing is committed. The owner wants
-to be asked before every commit or push.
+From the agent that wrote TeXT. Work goes on in https://github.com/FrankBRetro/TeXT.
+The owner wants to be asked before every commit or push.
 
 ## Where things are
 
@@ -15,7 +14,6 @@ to be asked before every commit or push.
 | `strex/` | example scripts |
 | `test/run.py`, `test/run_basic.py` | tests on the simulator (`make test` runs the first) |
 | `test/PORT.REX`, `test/bridge.py` | test of the STREX port |
-| `handover/toolbar.patch` | see below. `handover/toolbar` has the older files it was made from: not needed |
 | `handover/basic-speed.patch` | see below; for spasm, not for TeXT |
 | `handover/speed.sh`, `SPEED.TXT` | most of the timings in `basic/README.md` |
 
@@ -27,19 +25,17 @@ to be asked before every commit or push.
   replace, find in files in the background, CR/LF, LF and CR, word wrap to
   the window, GDOS fonts and printing, undo, clipboard, STREX port `TEXT.1`,
   long file names.
+- Toolbar in the text window (New, Open, Save, Find, Files, Wrap), with a
+  preference to do without it in new windows.
 - BASIC version, a smaller editor for comparing speed. What it lacks is in
   its README.
 - Both are built with spasm at commit 7e12236. The `stray_key` workaround is
   gone.
-- Tests, all on the simulator: 25 of 25 for `TEXT.PRG` and `TXT030.PRG`, 12
+- Tests, all on the simulator: 27 of 27 for `TEXT.PRG` and `TXT030.PRG`, 12
   of 12 for BASIC, 47 of 47 for the port.
 
 ## Half done
 
-- **Toolbar** in the text window (New, Open, Save, Find, Files, Wrap), made
-  in SpIDE as an experiment. `patch -p1 < handover/toolbar.patch` puts it into
-  today's sources; all 25 tests passed with it once the mouse tests were moved
-  24 pixels down. The owner has not decided whether to have it.
 - **Faster BASIC**, in spasm. `basic-speed.patch` is a prototype that passes
   spcc's BASIC tests. It does not catch one index on an array with two
   dimensions. The owner has the list that goes with it, INSERT and DELETE for

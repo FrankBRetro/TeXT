@@ -13,6 +13,7 @@ Copyright (c) 2026 Francis C Bullen. MIT licence (see `LICENSE`).
 - Long file names, with spaces, where the system and the drive have them;
   8.3 names elsewhere.
 - Files with CR/LF, LF or CR line ends keep them; each can be changed.
+- A toolbar for what is used most; a preference leaves it out of new windows.
 - Word wrap to the width of the window. It changes the display, never the
   file.
 - Fonts from XGDOS, SpeedoGDOS or another GDOS, and printing in the
