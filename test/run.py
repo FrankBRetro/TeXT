@@ -34,18 +34,20 @@ def build_emulator():
     put('case 119: so(0, 1); break;', 'case 119: so(0, getenv("EMU_GDOS") ? 2 : 1); break;')
     put('case 102: so(4,', 'case 102: if (h == 15) goto paper; so(4,')
     put('case 114: { Rc r = { pt(0) <', 'case 114: { if (h == 15) break; Rc r = { pt(0) <')
-    put('    switch (op) {\n    case 100: {', '''    switch (op) {
+    put('    switch (op) {\n    case 100: {', '''    int own_ = 1; switch (op) {              /* those of a GDOS, instead of what the simulator has by itself */
     case 1: if (i0 != 21 || !getenv("EMU_GDOS")) { wr(cb + 12, 0, 2); break; } memset(&vw[15], 0, sizeof *vw); vw[15].fid = 1; vw[15].h = 10; vw[15].big = 1; wr(cb + 12, 15, 2); so(0, W - 1); so(1, H - 1); so(3, 85); so(4, 85); printf("PRINTER OPEN\\n"); break;
     case 2: printf("PRINTER CLOSED\\n"); break; case 3: break; case 4: printf("PAGE OUT\\n"); break;
-    case 1102: paper: so(0, 2399); so(1, 3299); so(3, 85); so(4, 85); break;
+    case 1102: paper: own_ = 1; so(0, 2399); so(1, 3299); so(3, 85); so(4, 85); break;
     case 107: case 246: v->h = i0; PO(2, 8); PO(3, chei(VF(v))); if (v->fid == 1) v->big = i0 >= 10; so(0, i0); break;
     case 117: case 247: PO(0, cwid(VF(v), i0 & 255)); PO(1, 0); PO(2, 0); break;
     case 130: { static const char *const nm[] = { "", "6x6 system font", "Swiss Test", "Mono Test" }; int k = i0 < 1 || i0 > 3 ? 1 : i0; so(0, k == 1 ? 1 : 4999 + k); for (int i = 0; i < 32; i++) so(1 + i, i < (int)strlen(nm[k]) ? nm[k][i] : 0); so(33, k > 1); break; }
     case 131: { int q = chei(VF(v)), a = q * 13 / 16; PO(0, 11); PO(1, q - a - 1); PO(9, a); for (int i = 10; i < 24; i++) PO(i, 77); break; }
     case 236: case 244: case 245: break;
+    default: own_ = 0; }
+    if (own_) return;
+    switch (op) {
     case 100: {''')
-    put('    case 11: if (rd(cb + 10, 2) == 6)', '''    case 11: if (rd(cb + 10, 2) == 10) { char s[132]; int n = nin - 2; for (int i = 0; i < n; i++) s[i] = (char)gi(i + 2); int f = VF(v), tw = twid(f, s, n); if (tw != pt(2)) stop("v_justified: not the width of its letters"); if (h == 15) { printf("PRINT %d %d %.*s\\n", pt(0), pt(1), n, s); break; } text(pt(0), pt(1) - chei(f) * 13 / 16, s, n, v->tc, v->mode, v->te, f); break; }
-        if (rd(cb + 10, 2) == 6)''')
+    put('    case 11: { int sub = (int)rd(cb + 10, 2);', '''    case 11: { int sub = (int)rd(cb + 10, 2); if (sub == 10) { char s[132]; int n = nin - 2; for (int i = 0; i < n; i++) s[i] = (char)gi(i + 2); int f = VF(v), tw = twid(f, s, n); if (tw != pt(2)) stop("v_justified: not the width of its letters"); if (h == 15) { printf("PRINT %d %d %.*s\\n", pt(0), pt(1), n, s); break; } text(pt(0), pt(1) - chei(f) * 13 / 16, s, n, v->tc, v->mode, v->te, f); break; }''')
     put('if (w == 0xfffe) { if (prop)', 'if (w == 0xfffe) { if (getenv("EMU_GDOS")) R[0] = 0x5F46534D; else if (prop)')
     put('case 124: { FILE *f = NULL;', 'case 120: { const char *c = "C:\\\\TEXT.PRG"; for (int i = 0; i <= (int)strlen(c); i++) wr(t + (unsigned)i, (uint8_t)c[i], 1); break; } case 124: { FILE *f = NULL;')
     open(p, 'w').write(s)
