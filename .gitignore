@@ -3,3 +3,4 @@ build/
 __pycache__/
 *.INF
 handover/toolbar/
+spide/
