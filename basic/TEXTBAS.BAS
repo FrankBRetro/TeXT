@@ -419,6 +419,11 @@ RETURN
 PROCEDURE add_lines(i%,k%)            ! k% empty ones behind line i%
   LOCAL j%
   make_room(n%+k%+1)
+  IF k%=1
+    INC n%
+    INSERT line$(i%+1)=""
+    RETURN
+  ENDIF
   FOR j%=n% DOWNTO i%+1
     SWAP line$(j%),line$(j%+k%)
   NEXT j%
@@ -427,6 +432,11 @@ RETURN
 
 PROCEDURE cut_lines(i%,k%)            ! k% lines behind line i% go
   LOCAL j%
+  IF k%=1
+    DEC n%
+    DELETE line$(i%+1)
+    RETURN
+  ENDIF
   FOR j%=i%+1 TO n%-k%
     SWAP line$(j%),line$(j%+k%)
   NEXT j%

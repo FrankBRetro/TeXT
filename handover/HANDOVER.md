@@ -14,8 +14,8 @@ The owner wants to be asked before every commit or push.
 | `strex/` | example scripts |
 | `test/run.py`, `test/run_basic.py` | tests on the simulator (`make test` runs the first) |
 | `test/PORT.REX`, `test/bridge.py` | test of the STREX port |
-| `handover/basic-speed.patch` | see below; for spasm, not for TeXT |
-| `handover/speed.sh`, `SPEED.TXT` | most of the timings in `basic/README.md` |
+| `handover/basic-speed.patch` | old: a prototype of what is in spasm now |
+| `handover/speed.sh`, `SPEED.TXT` | the timings in `basic/README.md` |
 
 `build/` is scratch: `make clean` deletes it.
 
@@ -29,21 +29,10 @@ The owner wants to be asked before every commit or push.
   preference to do without it in new windows.
 - BASIC version, a smaller editor for comparing speed. What it lacks is in
   its README.
-- Both are built with spasm at commit 7e12236. The `stray_key` workaround is
-  gone.
+- Both are built with the spasm that has the faster BASIC (INSERT and DELETE
+  for arrays), the version after commit 7e12236. The BASIC version needs it.
 - Tests, all on the simulator: 27 of 27 for `TEXT.PRG` and `TXT030.PRG`, 12
   of 12 for BASIC, 47 of 47 for the port.
-
-## Half done
-
-- **Faster BASIC**, in spasm. `basic-speed.patch` is a prototype that passes
-  spcc's BASIC tests. It does not catch one index on an array with two
-  dimensions. The owner has the list that goes with it, INSERT and DELETE for
-  arrays among it.
-
-## Asked for, not started
-
-- New timings of the BASIC version, once the faster BASIC is in spasm.
 
 ## Never tried
 
