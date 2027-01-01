@@ -1,0 +1,15 @@
+/* TeXT - Copyright (c) 2026-2027 Francis C Bullen. SPDX-License-Identifier: MIT (see LICENSE)
+ * LOW.S for a PC: SpIDE takes this file there */
+long gdos_kind(void)                            /* none: PC GEM's own letters */
+{
+    return -2;
+}
+/* the first letter from p on that is not above last, or end */
+char *skip_text(const char *p, const char *end, int last)
+{
+    while (p < end && (unsigned char)*p > (unsigned)last)
+    {
+        p++;
+    }
+    return (char *)p;
+}
