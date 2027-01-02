@@ -61,7 +61,7 @@ static long wanted;
 
 static long look(void)
 {
-    long *jar = *(long **)0x5A0L;
+    const long *jar = COOKIE_JAR;
     if (jar)
     {
         for (; jar[0]; jar += 2)
@@ -135,7 +135,15 @@ int font_load(int h)
     {
         big1(h, 244, 1);                            /* vst_scratch: before the fonts are loaded */
         big_in[0] = 0;                              /* vst_error: errors go here, not on the screen */
+#ifdef __LP64__                                 /* the system writes there: it has to be in its own memory */
+        {
+            unsigned long at = SYSTEM_ADDRESS(Mxalloc(2, 3));
+            big_in[1] = (short)(at >> 16);
+            big_in[2] = (short)at;
+        }
+#else
         *(long *)&big_in[1] = (long)&error;
+#endif
         big_vdi(h, 245, 0, 0, 3);
     }
     n = big1(h, 119, 0);                            /* vst_load_fonts */
